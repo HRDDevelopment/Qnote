@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>QNote</title>
+<meta name="claude:search" content="QNote — приложение для быстрых заметок. Внизу поле ввода: напишите мысль и нажмите Enter, заметка появится цветной бумажкой на деревянном столе. Теги через #, чек-листы через [], голосовой ввод, поиск. Похоже на стикеры Google Keep и Apple Notes.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+:root{--desk:#E4D3B8;--ink:#1B1B1F;--mut:#3A3630;--bar:#fff;--stripe:rgba(120,85,40,.07);--line:rgba(27,27,31,.3);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--desk:#2A241D;--ink:#F3EEE6;--mut:#D6CDBF;--bar:#3A332A;--stripe:rgba(255,255,255,.03);--line:rgba(243,238,230,.35)}}
+:root[data-theme="dark"]{--desk:#2A241D;--ink:#F3EEE6;--mut:#D6CDBF;--bar:#3A332A;--stripe:rgba(255,255,255,.03);--line:rgba(243,238,230,.35)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--desk) repeating-linear-gradient(90deg,var(--stripe) 0 2px,transparent 2px 46px);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+button,input,textarea{font-family:inherit;color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:28px 16px 140px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.date{font-size:13px;color:var(--mut)}
+h1{margin:2px 0 0;font:700 34px 'Space Grotesk',sans-serif;letter-spacing:-.5px}
+.search{height:44px;border-radius:22px;border:1px solid var(--line);background:var(--bar);padding:0 16px;font-size:15px;width:min(220px,48%);outline:none}
+.chips{display:flex;gap:8px;margin:16px 0 4px;overflow-x:auto;padding-bottom:4px}
+.chip{flex:none;height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:transparent;font-size:14px;font-weight:500;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--desk);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:26px 18px;padding:18px 4px}
+.note{position:relative;min-height:130px;padding:16px 14px;border-radius:3px 3px 3px 18px;color:#1B1B1F;box-shadow:0 10px 18px rgba(60,40,10,.28);transform:rotate(var(--r));transition:transform .15s;display:flex;flex-direction:column;gap:6px}
+.note:hover,.note:focus-within{transform:rotate(0) scale(1.04);z-index:3}
+.note.pin::before{content:"";position:absolute;top:-10px;left:50%;margin-left:-28px;width:56px;height:20px;background:rgba(255,255,255,.55);transform:rotate(-4deg)}
+.open{position:absolute;inset:0;border:0;background:transparent;cursor:pointer;border-radius:inherit}
+.tags{font-size:11px;font-weight:600;letter-spacing:.3px;color:#3A3630}
+.ttl{font:600 25px/26px Caveat,cursive;word-break:break-word}
+.body{font-size:13px;line-height:18px;color:#2E2D2A;max-height:150px;overflow:hidden;word-break:break-word}
+.body p{margin:0}
+.ck{position:relative;z-index:2;display:flex;gap:8px;align-items:center;min-height:30px}
+.ck input{width:18px;height:18px;accent-color:#1B1B1F}
+.ck.d span{text-decoration:line-through;opacity:.6}
+.empty{padding:60px 10px;text-align:center;color:var(--mut)}
+.bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(720px,calc(100% - 24px));background:var(--bar);border-radius:30px;box-shadow:0 8px 22px rgba(60,40,10,.3);display:flex;align-items:flex-end;padding:8px 8px 8px 20px;gap:2px;z-index:5}
+#q{flex:1;min-width:0;border:0;background:transparent;font-size:16px;line-height:24px;padding:10px 0;resize:none;outline:none;max-height:120px}
+#q::placeholder{color:#6B6860;opacity:1}
+.ib{flex:none;width:44px;height:44px;border-radius:22px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ib.go{background:#FF5A36;color:#1B1B1F}
+.ib.rec{background:#FF5A36;color:#1B1B1F}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#m,#au{position:fixed;inset:0;background:rgba(20,15,5,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+#m[hidden],#au[hidden]{display:none}.in{height:44px;border-radius:12px;border:1px solid rgba(27,27,31,.4);padding:0 12px;font-size:16px;background:#fff;color:#1B1B1F;width:100%}.acct{height:32px;padding:0 12px;font-size:12px;margin-top:6px}
+.sheet{width:min(440px,100%);border-radius:4px 4px 4px 24px;padding:18px;display:flex;flex-direction:column;gap:12px;color:#1B1B1F;box-shadow:0 20px 40px rgba(0,0,0,.4)}
+#ta{width:100%;height:240px;border:0;background:transparent;resize:none;outline:none;font-size:17px;line-height:26px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sw{width:44px;height:44px;border-radius:22px;border:2px solid rgba(27,27,31,.25);cursor:pointer}
+.sw[aria-pressed="true"]{border:3px solid #1B1B1F}
+.tb{height:44px;padding:0 16px;border-radius:22px;border:1px solid rgba(27,27,31,.4);background:transparent;color:#1B1B1F;font-size:14px;font-weight:600;cursor:pointer}
+.tb.main{background:#1B1B1F;color:#fff;border-color:#1B1B1F;margin-left:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div><div class="date" id="date"></div><h1>Заметки</h1><button class="chip acct" id="acct" type="button">Синхронизация</button></div><input class="search" id="s" type="search" placeholder="Поиск" aria-label="Поиск по заметкам"></header>
+<nav class="chips" id="chips" aria-label="Фильтр по тегам"></nav>
+<main class="grid" id="grid"></main>
+</div>
+<div class="bar">
+<textarea id="q" rows="1" placeholder="Быстрая заметка…" aria-label="Быстрая заметка"></textarea>
+<button class="ib" id="cl" aria-label="Чек-лист"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l2 2 3-3M4 17l2 2 3-3M13 8h7M13 18h7"/></svg></button>
+<button class="ib" id="mic" aria-label="Голосом"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
+<button class="ib go" id="add" aria-label="Добавить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+<div id="m" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Редактирование заметки">
+<textarea id="ta" aria-label="Текст заметки"></textarea>
+<div class="row" id="sw"></div>
+<div class="row"><button class="tb" id="pn"></button><button class="tb" id="del">Удалить</button><button class="tb main" id="ok">Готово</button></div>
+</div></div>
+<div id="au" hidden><div class="sheet" style="background:#FFE45E" role="dialog" aria-modal="true" aria-label="Синхронизация">
+<div id="aum" style="font-size:15px;line-height:22px"></div>
+<input class="in" id="em" type="email" placeholder="Почта" aria-label="Почта" autocomplete="email">
+<input class="in" id="pw" type="password" placeholder="Пароль (от 6 символов)" aria-label="Пароль" autocomplete="current-password">
+<div class="row"><button class="tb main" id="li" style="margin-left:0">Войти</button><button class="tb" id="su">Создать аккаунт</button><button class="tb" id="lo">Выйти</button><button class="tb" id="cx">Закрыть</button></div>
+</div></div>
+<script>
+var CFG={url:'',key:''}; // ← вставьте Project URL и anon key из Supabase
+var K='qnote.v1',COL=['#FFE45E','#FF9DBB','#82E3B9','#8FCBFF','#FFB74D'],TAG=/#[\p{L}\d_]+/gu;
+var notes=load();notes.forEach(function(n){if(!n.u)n.u=n.id;if(!n.x)n.x=0});var tag=null,query='',cur=null,armed=false;
+function seed(){var t=Date.now();return [
+{id:t-1,c:0,p:1,t:'План на неделю\n[] Созвон с командой\n[] Отправить отчёт\n[x] Купить билеты на 20-е #работа'},
+{id:t-2,c:1,p:0,t:'Подарок маме #идеи\nПлед из мериносовой шерсти, тот серый'},
+{id:t-3,c:2,p:0,t:'Покупки #покупки\n[x] молоко\n[x] кофе\n[] хлеб\n[] сыр'},
+{id:t-4,c:3,p:0,t:'После встречи #работа\nУпростить онбординг: убрать два шага из пяти'}]}
+function load(){try{var s=JSON.parse(localStorage.getItem(K));if(Array.isArray(s))return s}catch(e){}return seed()}
+function saveLocal(){try{localStorage.setItem(K,JSON.stringify(notes))}catch(e){}}
+function save(){saveLocal();queueSync()}
+function live(){return notes.filter(function(n){return !n.x})}
+function tagsOf(t){return Array.from(new Set((t.match(TAG)||[]).map(function(s){return s.toLowerCase()})))}
+function el(n,a,kids){var e=document.createElement(n);for(var k in a){if(k==='text')e.textContent=a[k];else if(k==='on'){for(var v in a.on)e.addEventListener(v,a.on[v])}else e.setAttribute(k,a[k])}(kids||[]).forEach(function(c){e.appendChild(c)});return e}
+function clean(s){return s.replace(TAG,'').replace(/\s+$/,'').replace(/^\s+/,'')}
+function render(){
+ var all={};live().forEach(function(n){tagsOf(n.t).forEach(function(x){all[x]=1})});
+ if(tag&&!all[tag])tag=null;
+ var chips=document.getElementById('chips');chips.textContent='';
+ ['Все'].concat(Object.keys(all)).forEach(function(x,i){chips.appendChild(el('button',{'class':'chip','aria-pressed':String(i?tag===x:!tag),text:x,on:{click:function(){tag=i?x:null;render()}}}))});
+ var list=live().filter(function(n){return(!tag||tagsOf(n.t).indexOf(tag)>-1)&&(!query||n.t.toLowerCase().indexOf(query)>-1)}).sort(function(a,b){return(b.p-a.p)||(b.id-a.id)});
+ var g=document.getElementById('grid');g.textContent='';
+ if(!list.length)g.appendChild(el('div',{'class':'empty',text:live().length?'Ничего не найдено':'Пока пусто. Напишите что-нибудь внизу и нажмите Enter.'}));
+ list.forEach(function(n){g.appendChild(card(n))});
+}
+function card(n){
+ var L=n.t.split('\n'),ttl=clean(L[0])||'Без названия',tg=tagsOf(n.t);
+ var body=el('div',{'class':'body'});
+ L.slice(1).forEach(function(line,i){
+  var m=/^\[( |x)?\]\s?(.*)$/i.exec(line),txt=clean(m?m[2]:line);
+  if(!txt&&!m)return;
+  if(m){var done=/x/i.test(m[1]||'');
+   var cb=el('input',{type:'checkbox','aria-label':txt});cb.checked=done;
+   cb.addEventListener('change',function(){L[i+1]=(cb.checked?'[x] ':'[] ')+m[2];n.t=L.join('\n');n.u=Date.now();save();render()});
+   body.appendChild(el('label',{'class':'ck'+(done?' d':'')},[cb,el('span',{text:txt})]));
+  }else body.appendChild(el('p',{text:txt}));
+ });
+ var a=el('article',{'class':'note'+(n.p?' pin':''),style:'background:'+COL[n.c%5]+';--r:'+(((n.id%9)-4)*.9)+'deg'},[
+  el('button',{'class':'open','aria-label':'Открыть: '+ttl,on:{click:function(){openM(n)}}}),
+  el('div',{'class':'tags',text:(n.p?'ЗАКРЕПЛЕНО ':'')+tg.join(' ')}),el('div',{'class':'ttl',text:ttl}),body]);
+ return a;
+}
+var q=document.getElementById('q');
+function fit(){q.style.height='auto';q.style.height=Math.min(q.scrollHeight,120)+'px'}
+function add(){var v=q.value.trim();if(!v)return;notes.unshift({id:Date.now(),u:Date.now(),x:0,c:notes.length?(notes[0].c+1)%5:0,p:0,t:v});q.value='';fit();save();render()}
+q.addEventListener('input',fit);
+q.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();add()}});
+document.getElementById('add').addEventListener('click',function(){add();q.focus()});
+document.getElementById('cl').addEventListener('click',function(){var s=q.selectionStart,b=q.value.slice(0,s),ls=b.lastIndexOf('\n')+1;q.value=q.value.slice(0,ls)+'[] '+q.value.slice(ls);q.focus();fit()});
+document.getElementById('s').addEventListener('input',function(e){query=e.target.value.trim().toLowerCase();render()});
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=document.getElementById('mic'),rec=null;
+if(!SR)mic.hidden=true;else mic.addEventListener('click',function(){
+ if(rec){rec.stop();return}
+ rec=new SR();rec.lang='ru-RU';rec.interimResults=false;mic.classList.add('rec');
+ rec.onresult=function(e){q.value+=(q.value?' ':'')+e.results[0][0].transcript;fit()};
+ rec.onend=function(){rec=null;mic.classList.remove('rec')};rec.onerror=rec.onend;try{rec.start()}catch(x){rec=null;mic.classList.remove('rec')}});
+var m=document.getElementById('m'),ta=document.getElementById('ta'),sheet=document.getElementById('sheet'),del=document.getElementById('del'),pn=document.getElementById('pn');
+function sw(){var w=document.getElementById('sw');w.textContent='';COL.forEach(function(c,i){w.appendChild(el('button',{'class':'sw','aria-label':'Цвет '+(i+1),'aria-pressed':String(cur.c%5===i),style:'background:'+c,on:{click:function(){cur.c=i;cur.u=Date.now();sheet.style.background=c;save();sw()}}}))})}
+function openM(n){cur=n;armed=false;ta.value=n.t;sheet.style.background=COL[n.c%5];pn.textContent=n.p?'Открепить':'Закрепить';del.textContent='Удалить';sw();m.hidden=false;ta.focus()}
+function closeM(){if(!cur)return;if(!cur.t.trim()){cur.x=1;cur.u=Date.now()}cur=null;m.hidden=true;save();render()}
+ta.addEventListener('input',function(){cur.t=ta.value;cur.u=Date.now();save()});
+pn.addEventListener('click',function(){cur.p=cur.p?0:1;cur.u=Date.now();pn.textContent=cur.p?'Открепить':'Закрепить';save()});
+del.addEventListener('click',function(){if(!armed){armed=true;del.textContent='Точно удалить?';return}cur.x=1;cur.u=Date.now();cur=null;m.hidden=true;save();render()});
+document.getElementById('ok').addEventListener('click',closeM);
+m.addEventListener('click',function(e){if(e.target===m)closeM()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeM();else if(e.key==='/'&&m.hidden&&document.activeElement.tagName!=='TEXTAREA'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();q.focus()}});
+var d=new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+document.getElementById('date').textContent=d.charAt(0).toUpperCase()+d.slice(1);
+render();
+/* ===== Синхронизация через Supabase. Весь «удалённый» код — в этом блоке:
+   чтобы перейти на свой сервер, замените вызовы sb.from(...) на fetch к своему API. ===== */
+var sb=null,uid=null,syncing=false,again=false,tm=null,acct=document.getElementById('acct'),au=document.getElementById('au'),aum=document.getElementById('aum');
+function setSt(t){acct.textContent=t||(!sb?'Только на этом устройстве':uid?'☁ Синхронизировано':'☁ Войти')}
+function queueSync(){clearTimeout(tm);tm=setTimeout(sync,800)}
+async function sync(){
+ if(!sb||!uid)return;if(syncing){again=true;return}
+ syncing=true;setSt('☁ Синхронизация…');
+ try{
+  var r=await sb.from('notes').select('id,t,c,p,x,u');if(r.error)throw r.error;
+  var by={},rem={},up=[];notes.forEach(function(n){by[n.id]=n});
+  r.data.forEach(function(s){rem[s.id]=1;var l=by[s.id];
+   if(!l)notes.push({id:s.id,t:s.t,c:s.c,p:s.p,x:s.x,u:s.u});
+   else if(s.u>l.u){l.t=s.t;l.c=s.c;l.p=s.p;l.x=s.x;l.u=s.u}
+   else if(s.u<l.u)up.push(l)});
+  notes.forEach(function(n){if(!rem[n.id])up.push(n)});
+  if(up.length){var w=await sb.from('notes').upsert(up.map(function(n){return{user_id:uid,id:n.id,t:n.t,c:n.c,p:n.p,x:n.x||0,u:n.u}}),{onConflict:'user_id,id'});if(w.error)throw w.error}
+  saveLocal();if(!cur)render();setSt();
+ }catch(e){setSt('☁ Нет связи')}
+ syncing=false;if(again){again=false;queueSync()}
+}
+function openAu(){
+ var ok=!!sb,inn=!!uid;aum.textContent=!ok?'Синхронизация не настроена: впишите адрес и ключ Supabase в начале скрипта.':inn?'Вы вошли. Заметки синхронизируются между вашими устройствами.':'Войдите или создайте аккаунт. На всех устройствах используйте одну и ту же почту и пароль.';
+ ['em','pw','li','su'].forEach(function(i){document.getElementById(i).hidden=!ok||inn});
+ document.getElementById('lo').hidden=!inn;au.hidden=false;
+}
+async function auth(kind){
+ var email=document.getElementById('em').value.trim(),password=document.getElementById('pw').value;
+ aum.textContent='Подождите…';
+ var r=await (kind==='up'?sb.auth.signUp({email:email,password:password}):sb.auth.signInWithPassword({email:email,password:password}));
+ if(r.error){aum.textContent='Не получилось: '+r.error.message;return}
+ if(!r.data.session){aum.textContent='Аккаунт создан. Подтвердите почту по письму и войдите.';return}
+ au.hidden=true;
+}
+acct.addEventListener('click',openAu);
+document.getElementById('cx').addEventListener('click',function(){au.hidden=true});
+document.getElementById('li').addEventListener('click',function(){auth('in')});
+document.getElementById('su').addEventListener('click',function(){auth('up')});
+document.getElementById('lo').addEventListener('click',async function(){await sb.auth.signOut();au.hidden=true});
+(async function(){
+ if(!CFG.url||!window.supabase){setSt();return}
+ sb=supabase.createClient(CFG.url,CFG.key);
+ var s=await sb.auth.getSession();uid=s.data.session?s.data.session.user.id:null;setSt();
+ sb.auth.onAuthStateChange(function(ev,ses){uid=ses?ses.user.id:null;setSt();if(uid){sync();sb.channel('notes').on('postgres_changes',{event:'*',schema:'public',table:'notes'},function(){queueSync()}).subscribe()}});
+ if(uid){sync();sb.channel('notes').on('postgres_changes',{event:'*',schema:'public',table:'notes'},function(){queueSync()}).subscribe()}
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)sync()});
+ setInterval(sync,60000);
+})();
+</script>
+</body>
+</html>
