@@ -78,10 +78,10 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 <div class="row"><button class="tb main" id="li" style="margin-left:0">Войти</button><button class="tb" id="su">Создать аккаунт</button><button class="tb" id="lo">Выйти</button><button class="tb" id="cx">Закрыть</button></div>
 </div></div>
 <script>
-var CFG={url:'https://ubinndgqjzmoyackhjga.supabase.co',key:'sb_publishable_Us1WVabqxqnI7H-DqzD_2g_czDaSC3G'}; // ← вставьте Project URL и anon key из Supabase
+var CFG={url:'https://ubinndgqjzmoyackhjga.supabase.co',key:'b_publishable_Us1WVabqxqnI7H-DqzD_2g_czDaSC3G'}; // ← вставьте Project URL и anon key из Supabase
 var K='qnote.v1',COL=['#FFE45E','#FF9DBB','#82E3B9','#8FCBFF','#FFB74D'],TAG=/#[\p{L}\d_]+/gu;
 var notes=load();notes.forEach(function(n){if(!n.u)n.u=n.id;if(!n.x)n.x=0});var tag=null,query='',cur=null,armed=false;
-function seed(){var t=Date.now();return [
+function seed(){if(CFG.url)return [];var t=Date.now();return [
 {id:t-1,c:0,p:1,t:'План на неделю\n[] Созвон с командой\n[] Отправить отчёт\n[x] Купить билеты на 20-е #работа'},
 {id:t-2,c:1,p:0,t:'Подарок маме #идеи\nПлед из мериносовой шерсти, тот серый'},
 {id:t-3,c:2,p:0,t:'Покупки #покупки\n[x] молоко\n[x] кофе\n[] хлеб\n[] сыр'},
@@ -186,14 +186,17 @@ document.getElementById('cx').addEventListener('click',function(){au.hidden=true
 document.getElementById('li').addEventListener('click',function(){auth('in')});
 document.getElementById('su').addEventListener('click',function(){auth('up')});
 document.getElementById('lo').addEventListener('click',async function(){await sb.auth.signOut();au.hidden=true});
+var ch=null;
+function listen(){if(ch||!sb)return;try{ch=sb.channel('notes').on('postgres_changes',{event:'*',schema:'public',table:'notes'},function(){queueSync()}).subscribe()}catch(e){}}
 (async function(){
  if(!CFG.url||!window.supabase){setSt();return}
  sb=supabase.createClient(CFG.url,CFG.key);
- var s=await sb.auth.getSession();uid=s.data.session?s.data.session.user.id:null;setSt();
- sb.auth.onAuthStateChange(function(ev,ses){uid=ses?ses.user.id:null;setSt();if(uid){sync();sb.channel('notes').on('postgres_changes',{event:'*',schema:'public',table:'notes'},function(){queueSync()}).subscribe()}});
- if(uid){sync();sb.channel('notes').on('postgres_changes',{event:'*',schema:'public',table:'notes'},function(){queueSync()}).subscribe()}
  document.addEventListener('visibilitychange',function(){if(!document.hidden)sync()});
- setInterval(sync,60000);
+ window.addEventListener('online',sync);
+ setInterval(sync,30000);
+ sb.auth.onAuthStateChange(function(ev,ses){uid=ses?ses.user.id:null;setSt();if(uid){sync();listen()}else if(ch){sb.removeChannel(ch);ch=null}});
+ try{var s=await sb.auth.getSession();uid=s.data.session?s.data.session.user.id:null}catch(e){}
+ setSt();if(uid){sync();listen()}
 })();
 </script>
 </body>
