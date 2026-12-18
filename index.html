@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <style>
 :root{--desk:#E4D3B8;--ink:#1B1B1F;--mut:#3A3630;--bar:#fff;--stripe:rgba(120,85,40,.07);--line:rgba(27,27,31,.3);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--desk:#2A241D;--ink:#F3EEE6;--mut:#D6CDBF;--bar:#3A332A;--stripe:rgba(255,255,255,.03);--line:rgba(243,238,230,.35)}}
@@ -78,7 +78,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 <div class="row"><button class="tb main" id="li" style="margin-left:0">Войти</button><button class="tb" id="su">Создать аккаунт</button><button class="tb" id="lo">Выйти</button><button class="tb" id="cx">Закрыть</button></div>
 </div></div>
 <script>
-var CFG={url:"https://ubinndgqjzmoyackhjga.supabase.co",key:"b_publishable_Us1WVabqxqnI7H-DqzD_2g_czDaSC3G"}; // ← вставьте Project URL и anon key из Supabase
+var CFG={url:'https://ubinndgqjzmoyackhjga.supabase.co',key:'sb_publishable_Us1WVabqxqnI7H-DqzD_2g_czDaSC3G'}; // ← вставьте Project URL и anon key из Supabase
 var K='qnote.v1',COL=['#FFE45E','#FF9DBB','#82E3B9','#8FCBFF','#FFB74D'],TAG=/#[\p{L}\d_]+/gu;
 var notes=load();notes.forEach(function(n){if(!n.u)n.u=n.id;if(!n.x)n.x=0});var tag=null,query='',cur=null,armed=false;
 function seed(){if(CFG.url)return [];var t=Date.now();return [
@@ -190,7 +190,7 @@ var ch=null;
 function listen(){if(ch||!sb)return;try{ch=sb.channel('notes').on('postgres_changes',{event:'*',schema:'public',table:'notes'},function(){queueSync()}).subscribe()}catch(e){}}
 (async function(){
  if(!CFG.url||!window.supabase){setSt();return}
- sb=supabase.createClient(CFG.url,CFG.key);
+ sb=supabase.createClient(CFG.url.trim().replace(/\/+$/,''),CFG.key.trim());
  document.addEventListener('visibilitychange',function(){if(!document.hidden)sync()});
  window.addEventListener('online',sync);
  setInterval(sync,30000);
