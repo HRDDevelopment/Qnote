@@ -156,16 +156,25 @@ async function sync(){
  if(!sb||!uid)return;if(syncing){again=true;return}
  syncing=true;setSt('☁ Синхронизация…');
  try{
-  var r=await sb.from('notes').select('id,t,c,p,x,u');if(r.error)throw r.error;
+  var r=await sb.from('notes').select('id,t,c,p,x,u').eq('user_id',uid);
+  if(r.error)throw r.error;
   var by={},rem={},up=[];notes.forEach(function(n){by[n.id]=n});
-  r.data.forEach(function(s){rem[s.id]=1;var l=by[s.id];
-   if(!l)notes.push({id:s.id,t:s.t,c:s.c,p:s.p,x:s.x,u:s.u});
-   else if(s.u>l.u){l.t=s.t;l.c=s.c;l.p=s.p;l.x=s.x;l.u=s.u}
-   else if(s.u<l.u)up.push(l)});
+  (r.data||[]).forEach(function(s){
+    rem[s.id]=1;var l=by[s.id];
+    if(!l)notes.push({id:s.id,t:s.t,c:s.c,p:s.p,x:s.x,u:s.u});
+    else if(Number(s.u)>Number(l.u)){l.t=s.t;l.c=s.c;l.p=s.p;l.x=s.x;l.u=s.u}
+    else if(Number(s.u)<Number(l.u))up.push(l);
+  });
   notes.forEach(function(n){if(!rem[n.id])up.push(n)});
-  if(up.length){var w=await sb.from('notes').upsert(up.map(function(n){return{user_id:uid,id:n.id,t:n.t,c:n.c,p:n.p,x:n.x||0,u:n.u}}),{onConflict:'user_id,id'});if(w.error)throw w.error}
+  if(up.length){
+    var w=await sb.from('notes').upsert(
+      up.map(function(n){return{user_id:uid,id:n.id,t:n.t,c:n.c,p:n.p,x:n.x||0,u:n.u}}),
+      {onConflict:'user_id,id'}
+    );
+    if(w.error)throw w.error;
+  }
   saveLocal();if(!cur)render();setSt();
- }catch(e){setSt('☁ Нет связи')}
+ }catch(e){console.error('QNote sync error:',e);setSt('☁ Нет связи')}
  syncing=false;if(again){again=false;queueSync()}
 }
 function openAu(){
